@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>班味鉴定 · 你伤到第几级</title>
+<meta name="description" content="12 项检验，9 类班味。测你在工位上被磨成了哪一种人。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --paper:#F3EFE5;--paper2:#EAE4D6;--ink:#26313A;--ink2:#4A544F;
+  --line:#C6BCA8;--red:#A93B2C;--blue:#2B4A5C;--ok:#2F6B4F;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",serif;
+  --sans:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+}
+html,body{margin:0;padding:0;background:#E7E2D5;color:var(--ink);font-family:var(--sans)}
+body{
+  background-image:
+    linear-gradient(rgba(198,188,168,.22) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(198,188,168,.22) 1px,transparent 1px);
+  background-size:26px 26px;
+  min-height:100vh;
+}
+#app{max-width:620px;margin:0 auto;padding:14px 12px 40px}
+.sheet{
+  min-height:calc(100vh - 28px);display:flex;flex-direction:column;
+  background:var(--paper);border:1px solid var(--line);
+  box-shadow:5px 5px 0 rgba(38,49,58,.18),0 0 0 1px rgba(255,255,255,.6) inset;
+  padding:0 0 18px;position:relative;
+}
+.screen{display:none;padding:0 18px}
+.screen.on{display:flex;flex-direction:column;flex:1}
+/* ---------- 抬头 ---------- */
+.head{padding:16px 18px 12px;border-bottom:3px double var(--ink);position:relative}
+.head .row1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.org{font-size:11px;letter-spacing:.22em;color:var(--ink2);font-family:var(--mono)}
+.formno{font-size:10px;letter-spacing:.14em;color:var(--ink2);font-family:var(--mono);text-align:right;line-height:1.7}
+.title{font-family:var(--serif);font-size:27px;letter-spacing:.16em;margin:12px 0 4px;font-weight:700}
+.subtitle{font-size:11px;letter-spacing:.18em;color:var(--ink2);font-family:var(--mono)}
+.barcode{height:16px;margin-top:12px;border-top:1px solid var(--line);padding-top:8px;
+  background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 6px,transparent 6px 9px,var(--ink) 9px 13px,transparent 13px 15px);
+  opacity:.75}
+/* ---------- 封面 ---------- */
+.cover{padding-top:20px}
+.meta{border:1px solid var(--line);background:var(--paper2)}
+.metaRow{display:flex;border-bottom:1px solid var(--line)}
+.metaRow:last-child{border-bottom:0}
+.metaRow .k{width:88px;flex:none;padding:9px 10px;font-size:11px;letter-spacing:.12em;color:var(--ink2);border-right:1px solid var(--line);font-family:var(--mono)}
+.metaRow .v{padding:9px 10px;font-size:13px;letter-spacing:.04em}
+.lede{margin:18px 0 6px;font-size:14px;line-height:2;color:var(--ink)}
+.lede b{font-weight:700;border-bottom:2px solid rgba(169,59,44,.35)}
+.note{font-size:11.5px;line-height:1.9;color:var(--ink2);margin-top:10px}
+.coverActions{margin-top:18px}
+.btn{
+  display:block;width:100%;padding:15px 0;border:1px solid var(--ink);background:var(--ink);color:var(--paper);
+  font-family:var(--sans);font-size:15px;letter-spacing:.28em;cursor:pointer;border-radius:0;
+  box-shadow:4px 4px 0 rgba(169,59,44,.55);transition:.12s;
+}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(169,59,44,.55)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:none;border-style:dashed;letter-spacing:.2em;font-size:13px;padding:12px 0}
+.stampSmall{
+  position:absolute;right:16px;bottom:14px;width:78px;height:78px;border:2px solid var(--red);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font-family:var(--serif);font-size:10px;line-height:1.35;color:var(--red);letter-spacing:.08em;
+  transform:rotate(-13deg);opacity:.8;mix-blend-mode:multiply;
+}
+/* ---------- 答题 ---------- */
+.qhead{display:flex;justify-content:space-between;align-items:center;padding:14px 0 10px;border-bottom:1px solid var(--line)}
+.qno{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--ink2)}
+.dots{display:flex;gap:3px}
+.dot{width:10px;height:10px;border:1px solid var(--line);background:transparent}
+.dot.f{background:var(--ink);border-color:var(--ink)}
+.qtext{font-family:var(--serif);font-size:19px;line-height:1.75;letter-spacing:.02em;margin:18px 0 16px;font-weight:600}
+.opts{border-top:1px solid var(--line)}
+.opt{
+  display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;
+  background:transparent;border:0;border-bottom:1px solid var(--line);
+  padding:14px 10px 14px 6px;font-family:var(--sans);font-size:14px;line-height:1.65;color:var(--ink);cursor:pointer;
+  transition:background .12s;
+}
+.opt .box{
+  flex:none;width:20px;height:20px;border:1px solid var(--ink);margin-top:2px;
+  font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--ink2)
+}
+.opt.sel{background:rgba(43,74,92,.10)}
+.opt.sel .box{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.qfoot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:11px;color:var(--ink2);font-family:var(--mono);letter-spacing:.06em}
+.qfoot .back{color:var(--ink2);background:none;border:0;cursor:pointer;font-size:11px;letter-spacing:.08em;text-decoration:underline;text-underline-offset:3px}
+/* ---------- 计算 ---------- */
+.calc{padding:60px 0;text-align:center}
+.calcText{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--ink2)}
+.barWrap{height:6px;border:1px solid var(--line);margin:16px auto 0;max-width:240px;background:var(--paper2)}
+.barFill{height:100%;width:0;background:var(--ink);animation:fill 2.3s ease-in-out forwards}
+@keyframes fill{to{width:100%}}
+/* ---------- 结果 ---------- */
+.rcHead{padding:14px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.rcHead .l{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--ink2)}
+.rcHead .r{font-family:var(--mono);font-size:11px;color:var(--ink2)}
+.rname{font-family:var(--serif);font-size:42px;letter-spacing:.14em;margin:6px 0 2px;font-weight:700;line-height:1.2}
+.rtitle{font-size:13px;color:var(--ink2);letter-spacing:.1em;margin-bottom:14px}
+.tag{font-family:var(--serif);font-size:17px;line-height:1.9;border-left:3px solid var(--red);padding-left:12px;margin:14px 0 18px}
+/* 指标表 */
+.metrics{border:1px solid var(--line)}
+.mTitle{display:flex;justify-content:space-between;padding:7px 10px;background:var(--paper2);border-bottom:1px solid var(--line);font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink2)}
+.mRow{display:grid;grid-template-columns:64px 1fr 74px;gap:8px;align-items:center;padding:9px 10px;border-bottom:1px dashed var(--line)}
+.mRow:last-child{border-bottom:0}
+.mName{font-size:12.5px;letter-spacing:.1em}
+.mVal{display:flex;align-items:center;gap:8px}
+.mTrack{flex:1;height:9px;background:var(--paper2);position:relative;border:1px solid rgba(198,188,168,.9)}
+.mTrack i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);width:0;transition:width .9s ease}
+.mNum{font-family:var(--mono);font-size:12px;width:26px;text-align:right}
+.mRef{font-family:var(--mono);font-size:10.5px;color:var(--ink2);text-align:right}
+.mFlag{color:var(--red);font-weight:700;margin-left:2px}
+/* 段落块 */
+.blk{margin-top:16px;border:1px solid var(--line);padding:12px 12px 14px;background:rgba(255,255,255,.35)}
+.blk .bh{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--ink2);margin-bottom:8px;display:flex;justify-content:space-between}
+.blk p{margin:0 0 10px;font-size:13.5px;line-height:1.95;color:var(--ink)}
+.blk p:last-child{margin-bottom:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.chip{border:1px solid var(--line);padding:4px 9px;font-size:11.5px;letter-spacing:.06em;background:var(--paper2)}
+.warn{border-color:rgba(169,59,44,.5)}
+.warn .bh{color:var(--red)}
+.actions{margin-top:18px}
+.fineNote{font-size:10.5px;line-height:1.8;color:var(--ink2);margin-top:16px;padding-top:10px;border-top:1px solid var(--line)}
+.rcMain{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:4px}
+.rcLeft{min-width:0}
+.stampBig{
+  flex:none;position:relative;right:0;top:0;width:104px;height:104px;margin-top:4px;border:2.5px solid var(--red);border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:var(--red);font-family:var(--serif);font-size:10px;letter-spacing:.1em;line-height:1.4;
+  transform:rotate(-15deg);opacity:.78;mix-blend-mode:multiply;pointer-events:none;text-align:center;
+}
+.stampBig .big{font-size:15px;font-weight:700;letter-spacing:.06em}
+/* ---------- 分享卡弹层 ---------- */
+.modal{position:fixed;inset:0;background:rgba(24,30,34,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.on{display:flex}
+.sheetBox{width:100%;max-width:420px;background:var(--paper);padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.cardImg{display:block;width:100%;height:auto;border:1px solid var(--line)}
+.modalTip{font-size:11.5px;color:var(--ink2);text-align:center;margin:10px 0 4px;line-height:1.7}
+.modalBtns{display:flex;gap:8px;margin-top:8px}
+.modalBtns button{flex:1;padding:12px 0;font-size:13px;letter-spacing:.12em;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.modalBtns button.solid{background:var(--ink);color:var(--paper)}
+@media (max-width:400px){
+  .title{font-size:24px}.rname{font-size:36px}.qtext{font-size:17.5px}
+  .stampBig{width:92px;height:92px;font-size:9px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="sheet">
+    <div class="head">
+      <div class="row1">
+        <div class="org">班 味 研 究 所 · 内部资料</div>
+        <div class="formno">FORM B-12<br>NO. ____</div>
+      </div>
+      <div class="title">班味鉴定单</div>
+      <div class="subtitle">WEAR&nbsp;CHECK&nbsp;/&nbsp;12&nbsp;ITEMS&nbsp;/&nbsp;9&nbsp;TYPES</div>
+      <div class="barcode"></div>
+    </div>
+
+    <!-- 封面 -->
+    <section class="screen on cover" id="s-cover">
+      <div class="meta">
+        <div class="metaRow"><div class="k">检验项目</div><div class="v">职场班味 · 五维判定</div></div>
+        <div class="metaRow"><div class="k">项目数量</div><div class="v">12 项（单项四选一）</div></div>
+        <div class="metaRow"><div class="k">结论类型</div><div class="v">9 类（含 1 类罕见）</div></div>
+        <div class="metaRow"><div class="k">所需时间</div><div class="v">约 1 分钟</div></div>
+      </div>
+      <div class="lede">
+        你不是变懒了，你是被磨出了<b>班味</b>。<br>
+        这份鉴定单只问 12 件事——都是你真实遇到过的场面，不是"你是什么性格"。
+      </div>
+      <div class="note">填写要求：按第一反应选，不要选"应该选的那个"。<br>所有结论以"工位上的你"为准，跟你私底下是什么人无关。</div>
+      <div class="coverActions">
+        <button class="btn" id="start">开 始 鉴 定</button>
+      </div>
+      <div class="stampSmall">班味<br>鉴定<br>专用章</div>
+    </section>
+
+    <!-- 答题 -->
+    <section class="screen" id="s-q">
+      <div class="qhead">
+        <div class="qno" id="qno">ITEM 01 / 12</div>
+        <div class="dots" id="dots"></div>
+      </div>
+      <div class="qtext" id="qtext"></div>
+      <div class="opts" id="opts"></div>
+      <div class="qfoot">
+        <button class="back" id="back">上一项</button>
+        <span id="qhint">单选 · 选完自动进入下一项</span>
+      </div>
+    </section>
+
+    <!-- 计算中 -->
+    <section class="screen calc" id="s-calc">
+      <div class="calcText" id="calcText">正 在 核 对 检 验 单 …</div>
+      <div class="barWrap"><div class="barFill"></div></div>
+    </section>
+
+    <!-- 结果 -->
+    <section class="screen" id="s-result">
+      <div class="rcHead"><div class="l">鉴 定 结 论</div><div class="r" id="rno">NO. 00</div></div>
+      <div class="rcMain">
+        <div class="rcLeft">
+          <div class="rname" id="rname">—</div>
+          <div class="rtitle" id="rtitle"></div>
+        </div>
+        <div class="stampBig"><span>班味鉴定</span><span class="big">已受理</span><span id="rstampDate"></span></div>
+      </div>
+      <div class="tag" id="rtag"></div>
+      <div class="chips" id="rchips"></div>
+
+      <div class="metrics" style="margin-top:16px">
+        <div class="mTitle"><span>检 验 项 目</span><span>测 值 / 参 考 区 间</span></div>
+        <div id="metricRows"></div>
+      </div>
+
+      <div class="blk">
+        <div class="bh"><span>症 状 描 述</span><span>DESCRIPTION</span></div>
+        <div id="rtext"></div>
+      </div>
+
+      <div class="blk warn">
+        <div class="bh"><span>如 果 不 管 它</span><span>PROGNOSIS</span></div>
+        <p id="rwarn"></p>
+      </div>
+
+      <div class="blk">
+        <div class="bh"><span>处 置 建 议</span><span>PRESCRIPTION</span></div>
+        <p id="rtip"></p>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="share">生 成 我 的 鉴 定 单</button>
+      </div>
+      <div class="fineNote">本鉴定单仅供娱乐与自我观察，不构成任何医学、心理或职业建议。<br>同一组答案永远得到同一个结论。</div>
+    </section>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheetBox">
+    <img class="cardImg" id="cardImg" alt="我的班味鉴定单">
+    <div class="modalTip">长按图片保存 · 发笔记时记得挡住工牌</div>
+    <div class="modalBtns">
+      <button id="closeModal">关 闭</button>
+      <button class="solid" id="saveCard">保 存 图 片</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"dims": [["h", "耗损"], ["r", "隐忍"], ["b", "边界"], ["p", "表演"], ["f", "复原"]], "q": [["周一早上八点五十，群里@所有人：「十点前给我」。你会怎么回？", [["先回「收到」，心里骂了一句", [76, 87, 30, 45, 27], "silent"], ["先问清楚要什么，再决定几点给", [40, 18, 90, 17, 80], "bound"], ["已读不回，十点前给就行", [22, 79, 34, 21, 82], "slack"], ["直接回「这个时间不够」", [83, 18, 60, 17, 32], "redhot"]]], ["领导在群里发「大家辛苦了，我们一起再拼一把」。你会跟着表态吗？", [["跟着发「冲！」", [53, 18, 27, 91, 69], "perform"], ["不回，等别人先表态", [89, 76, 80, 89, 44], "endure"], ["私下跟同事吐槽两句", [58, 58, 27, 36, 29], "care"], ["回一句「具体怎么拼，排期呢」", [45, 13, 92, 21, 77], "bound"]]], ["同事把活甩给你，说「你比较快」。你接不接？", [["接了，加班做完", [86, 78, 81, 86, 47], "endure"], ["接了，但当面说明「这次一次，下次不行」", [55, 60, 28, 33, 32], "care"], ["直接退回去", [85, 15, 63, 18, 32], "redhot"], ["接了，做一半放着", [24, 76, 37, 22, 82], "slack"]]], ["周五下班前十分钟，临时加一个需求。你走不走？", [["做完再走", [83, 80, 76, 91, 45], "endure"], ["说「下周一一早给你」", [39, 17, 88, 23, 78], "bound"], ["表面答应，周一再说", [75, 86, 28, 51, 25], "silent"], ["直接说「今天不行」", [82, 17, 58, 23, 30], "redhot"]]], ["一个会没叫你，你事后才知道。你会去问吗？", [["装作不知道，心里记着", [80, 85, 29, 48, 23], "silent"], ["直接问「为什么没叫我」", [87, 16, 59, 20, 28], "redhot"], ["找机会让领导知道这事该有我", [52, 21, 24, 90, 68], "perform"], ["无所谓，少开一个会", [26, 77, 33, 24, 78], "slack"]]], ["年终述职，要讲你这一年做了什么。你怎么写？", [["全写成「我主导」，能吹就吹", [49, 17, 26, 89, 73], "perform"], ["老实写，不加修饰", [19, 35, 23, 21, 71], "ghost"], ["写事实，把好看的数字放前面", [49, 17, 26, 89, 73], "perform"], ["让别人先说，我补两句", [19, 35, 23, 21, 71], "ghost"]]], ["连续两周没休，身体开始报警。你怎么处理？", [["继续扛，等这个项目结束", [86, 80, 75, 90, 45], "endure"], ["请一天假，什么都不解释", [42, 17, 87, 22, 78], "bound"], ["请假，但编个理由", [78, 86, 27, 50, 25], "silent"], ["在群里发一句「我快没了」", [85, 17, 57, 22, 30], "redhot"]]], ["同事升职了，你觉得自己更该升。你会怎么做？", [["恭喜，然后自己憋着", [58, 60, 27, 32, 29], "care"], ["直接找领导谈", [45, 15, 92, 17, 77], "bound"], ["开始更新简历，先看看外面", [27, 76, 36, 21, 79], "slack"], ["冷下来，活照做但不多做", [23, 38, 24, 19, 67], "ghost"]]], ["有人当众说你「最近状态不太对」。你怎么接？", [["笑着说「还好」，回去反复想", [76, 85, 30, 49, 27], "silent"], ["当场说「我确实累，最近事多」", [83, 16, 60, 21, 32], "redhot"], ["反问「你从哪看出来的」", [40, 16, 90, 21, 80], "bound"], ["不接话，换个话题", [18, 39, 22, 23, 70], "ghost"]]], ["周五晚上朋友约你出门，你刚下班。你去不去？", [["去，但全程在回消息", [51, 19, 28, 90, 67], "perform"], ["不去，直接回家躺着", [25, 75, 37, 24, 77], "slack"], ["去，把手机静音", [25, 75, 37, 24, 77], "slack"], ["看心情，答应了也可能临时取消", [21, 37, 25, 22, 65], "ghost"]]], ["你打算离职，但还没提。这段时间你在干什么？", [["先找好下家再说", [24, 74, 33, 23, 81], "slack"], ["已经跟两个同事说了", [55, 58, 24, 34, 31], "care"], ["每天上班都在想，活照做", [86, 76, 77, 87, 46], "endure"], ["不提，等着被裁拿赔偿", [24, 74, 33, 23, 81], "slack"]]], ["有人问你「你在这家公司还想待多久」。你怎么答？", [["「看机会吧」", [22, 40, 22, 24, 66], "ghost"], ["「再撑一年，攒够经验」", [88, 80, 78, 90, 43], "endure"], ["「我随时可以走」", [26, 78, 34, 26, 78], "slack"], ["「我还挺想往上走的」", [52, 22, 25, 92, 68], "perform"]]]], "types": [{"id": "redhot", "name": "红温型", "title": "一点就着，说完就后悔", "vec": [85, 15, 60, 20, 30], "kw": ["嘴上没刹车", "情绪先行", "事后懊悔"], "tag": "你的情绪不隔夜，也不过滤——当场就出去了。", "text": ["别人还在组织语言，你已经把话说完了。说完那半秒，你自己先心里一沉。", "你不是不讲理，你只是受不了那种「明明不对还要点头」的场面。", "代价是：事情往往被解决了，人却被记住了。"], "worsen": "「说过话的人，再也不敢跟你说真话」。", "tip": "把想说的先打在备忘录里，隔十分钟再决定发不发。十个里大概七个不用发。"}, {"id": "silent", "name": "静音型", "title": "万事「收到」，心里一万句", "vec": [78, 84, 30, 48, 25], "kw": ["不表态", "回收到", "夜里复盘"], "tag": "你的工位很安静，你的脑子很吵。", "text": ["所有情绪都被你压缩成一个「收到」。压缩久了，连自己都分不清是没意见，还是不敢有。", "你在群里最安全，在深夜最清醒。那些没说的话，会在凌晨两点排队来找你。", "暗面是：你把「不惹事」做成了「不存在」。"], "worsen": "「所有人都觉得你没问题」。", "tip": "每周挑一件小事，把「我不同意」说出口。从小事开始，成本最低。"}, {"id": "bound", "name": "边界型", "title": "到点就消失，一秒都不多留", "vec": [42, 15, 90, 20, 78], "kw": ["下班就走", "分得很清", "不接私活"], "tag": "你把人分得很清楚：同事是同事，下班是下班。", "text": ["你从不陪加班，也不解释。别人觉得你冷，其实你只是不想把生活也抵押出去。", "你效率高，因为你不做多余的情绪劳动。", "暗面是：边界太硬的时候，机会也会绕开你走。"], "worsen": "「你确实没错，但好事总没你的份」。", "tip": "一个月留一次「我多待半小时」，只给真正值得的人。"}, {"id": "endure", "name": "硬撑型", "title": "体面到最后一秒，崩了也不说", "vec": [86, 78, 78, 88, 45], "kw": ["我没事", "扛得住", "别让人看见"], "tag": "你不是不累，你是不允许自己被看见累。", "text": ["你把所有事都做到合格以上，包括「情绪稳定」这件事。", "别人以为你很强，其实你只是很会收尾——包括收自己的场。", "暗面是：你越体面，越没人敢问你行不行。"], "worsen": "「某天突然请了长假，所有人都震惊」。", "tip": "找一个人，把「我最近很难」说完整一次。不用解决问题，说完就行。"}, {"id": "care", "name": "代偿型", "title": "替所有人难过，忘了自己那份", "vec": [55, 60, 25, 35, 30], "kw": ["共情过载", "替人着急", "自己垫后"], "tag": "别人的情绪先到你这儿，你自己的那份排最后。", "text": ["同事被骂，你比他还难受；项目出问题，你先替所有人找理由。", "你很会照顾场面，代价是没人照顾你。", "暗面是：你把「懂事」做成了「默认你可以被牺牲」。"], "worsen": "「所有人都来找你，没人来帮你」。", "tip": "下次想替谁说话之前，先问一句：这件事跟我有关吗。"}, {"id": "slack", "name": "摆烂型", "title": "不接招，也不生气", "vec": [24, 76, 34, 24, 80], "kw": ["已读不回", "表面配合", "情绪省电"], "tag": "你不是躺平，你是把力气只花在值得的地方。", "text": ["该做的做完，不该接的不接。你不争，也不解释。", "你比谁都清楚这公司能给你什么、不能给你什么。", "暗面是：太早看透，会让你连想试一次的力气都省了。"], "worsen": "「三年后，你的简历和第一天一样」。", "tip": "留一件「有点想做好」的事，别把所有事都做成及格。"}, {"id": "perform", "name": "表演型", "title": "看起来很忙，其实很空", "vec": [50, 20, 25, 90, 70], "kw": ["加班表演", "会议积极", "存在感"], "tag": "你的忙是真的，你的产出不一定。", "text": ["你擅长让所有人看到你在努力：灯亮着、消息秒回、会上有观点。", "这套在职场里非常有效，也确实很消耗——你在演一个不会被裁的人。", "暗面是：演久了，你自己也不知道哪部分是真的。"], "worsen": "「你成了最忙的那个，也是最容易被替换的那个」。", "tip": "每周留半天，只做一件能写进成果的事，不做给人看的事。"}, {"id": "ghost", "name": "透明型", "title": "谁都想不起来，也没人为难你", "vec": [20, 38, 22, 22, 68], "kw": ["不争不抢", "没人找", "安全"], "tag": "你在，但没人在意你在不在。", "text": ["你不惹事，也不出头。开会你坐着，散会你走了，没人问你的意见。", "这种安全是真的安全，这种被忽略也是真的被忽略。", "暗面是：你不是没能力，你只是从没让人知道你有。"], "worsen": "「裁员名单上，没人替你说话」。", "tip": "选一个人，主动帮一次忙——被记住，从一件具体的事开始。"}, {"id": "gone", "name": "已离职型", "title": "人在工位，心已办完手续", "vec": [8, 25, 85, 10, 95], "kw": ["随时能走", "不参与", "心里已辞职"], "hidden": true, "rarity": "只有 2% 的人会落到这一格", "tag": "你还没提离职，但你已经走了。", "text": ["会议你照开，活你照做，只是你不再把这里当成自己的地方。", "你看得很清楚：这不是冷漠，是你终于算明白了账。", "暗面是：拖着不走的那段时间，最耗人。"], "worsen": "「一边耗着，一边错过外面的机会」。", "tip": "给自己一个明确的日期。要么走，要么留下来认真谈条件，别悬着。"}], "anchors": {"redhot": [85, 15, 60, 20, 30], "silent": [80, 85, 30, 70, 25], "bound": [42, 15, 90, 20, 78], "endure": [88, 82, 80, 85, 45], "care": [55, 60, 25, 35, 30], "slack": [25, 70, 35, 25, 80], "perform": [50, 20, 25, 90, 70], "ghost": [20, 50, 30, 25, 70], "gone": [8, 25, 85, 10, 95]}, "gate": [35, 74, 55], "w": [1.25, 1.0, 1.15, 1.0, 1.15], "ref": [["h", "20 - 45"], ["r", "25 - 55"], ["b", "35 - 60"], ["p", "15 - 40"], ["f", "45 - 75"]]};
+const Q = DATA.q, TYPES = DATA.types, NORM = DATA.norm, ANC = DATA.anchors, GATE = DATA.gate, W = DATA.w;
+const DIMS = DATA.dims, REF = Object.fromEntries(DATA.ref);
+const HID = TYPES.find(t => t.hidden).id;
+let idx = 0, ans = [];
+
+const $ = id => document.getElementById(id);
+const dots = $('dots');
+for (let i = 0; i < 12; i++) { const d = document.createElement('div'); d.className = 'dot'; dots.appendChild(d); }
+
+function paintDots() {
+  [...dots.children].forEach((d, i) => d.classList.toggle('f', i < ans.length));
+}
+
+function renderQ() {
+  const [qt, opts] = Q[idx];
+  $('qno').textContent = 'ITEM ' + String(idx + 1).padStart(2, '0') + ' / 12';
+  $('qtext').textContent = qt;
+  const box = $('opts'); box.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  opts.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt' + (ans[idx] === i ? ' sel' : '');
+    b.innerHTML = '<span class="box">' + letters[i] + '</span><span>' + o[0] + '</span>';
+    b.onclick = () => pick(i);
+    box.appendChild(b);
+  });
+  $('back').style.visibility = idx === 0 ? 'hidden' : 'visible';
+  $('qhint').textContent = '选完自动进入下一项';
+  paintDots();
+}
+function pick(i) {
+  ans[idx] = i;
+  [...$('opts').children].forEach((c, k) => c.classList.toggle('sel', k === i));
+  paintDots();
+  setTimeout(() => {
+    if (idx < 11) { idx++; renderQ(); }
+    else finish();
+  }, 260);
+}
+$('back').onclick = () => { if (idx > 0) { idx--; renderQ(); } };
+
+function clamp(v){ return Math.max(0, Math.min(100, v)); }
+function compute() {
+  // 1) 立场计票：每一题的选择给对应立场 +1
+  const vote = {};
+  TYPES.forEach(t => vote[t.id] = 0);
+  ans.forEach((a, qi) => { const lab = Q[qi][1][a][2]; if (vote[lab] !== undefined) vote[lab] += 1; });
+  // 2) 原始五维均值（用于显示与门限）
+  const sum = [0,0,0,0,0];
+  ans.forEach((a, qi) => { const v = Q[qi][1][a][1]; for (let k = 0; k < 5; k++) sum[k] += v[k]; });
+  const avg = sum.map(s => s / 12);
+  let t;
+  if (avg[0] <= GATE[0] && avg[4] >= GATE[1] && avg[2] >= GATE[2]) {
+    t = TYPES.find(x => x.id === HID);
+  } else {
+    const ids = TYPES.filter(x => !x.hidden).map(x => x.id);
+    let top = -1, tie = [];
+    ids.forEach(id => {
+      if (vote[id] > top) { top = vote[id]; tie = [id]; }
+      else if (vote[id] === top) tie.push(id);
+    });
+    if (tie.length === 1) t = TYPES.find(x => x.id === tie[0]);
+    else {
+      let best = null, bd = 1e9;
+      tie.forEach(id => {
+        const a = ANC[id];
+        const d = [0,1,2,3,4].reduce((s, k) => s + W[k] * Math.pow(avg[k] - a[k], 2), 0);
+        if (d < bd) { bd = d; best = id; }
+      });
+      t = TYPES.find(x => x.id === best);
+    }
+  }
+  // 3) 展示值：结论画像打底 + 你的实际选择加权，保证五维与结论不打架
+  const p = [0,1,2,3,4].map(k => clamp(Math.round(t.vec[k] * 0.58 + avg[k] * 0.42)));
+  return { p, t, vote, avg };
+}
+
+let RESULT = null;
+function finish() {
+  $('s-q').classList.remove('on');
+  $('s-calc').classList.add('on');
+  const texts = ['正 在 核 对 检 验 单 …','对 照 班 味 图 谱 …','盖 章 中 …'];
+  let i = 0;
+  const timer = setInterval(() => { i++; if (i < 3) $('calcText').textContent = texts[i]; }, 780);
+  setTimeout(() => { clearInterval(timer); $('s-calc').classList.remove('on'); showResult(); }, 2400);
+}
+
+function showResult() {
+  RESULT = compute();
+  const t = RESULT.t, p = RESULT.p;
+  $('rno').textContent = 'NO. ' + (TYPES.filter(x => !x.hidden).indexOf(t) + 1 < 10 ? '0' : '') + (TYPES.filter(x => !x.hidden).indexOf(t) + 1);
+  $('rname').textContent = t.name;
+  $('rtitle').textContent = t.title + (t.hidden ? ' · 罕见结论' : '');
+  const d = new Date();
+  $('rstampDate').textContent = (d.getMonth() + 1) + '.' + d.getDate();
+  $('rtag').textContent = t.tag;
+  $('rchips').innerHTML = t.kw.map(k => '<span class="chip">' + k + '</span>').join('');
+
+  const rows = $('metricRows'); rows.innerHTML = '';
+  DIMS.forEach(([k, label], i) => {
+    const v = Math.round(p[i]);
+    const ref = REF[k] || '-';
+    const lo = parseFloat(ref.split('-')[0]), hi = parseFloat(ref.split('-')[1]);
+    const flag = v > hi + 4 ? '↑' : (v < lo - 4 ? '↓' : '');
+    const row = document.createElement('div');
+    row.className = 'mRow';
+    row.innerHTML = '<div class="mName">' + label + '</div>' +
+      '<div class="mVal"><div class="mTrack"><i style="width:0"></i></div><span class="mNum">' + v + '</span></div>' +
+      '<div class="mRef">' + ref + '<span class="mFlag">' + flag + '</span></div>';
+    rows.appendChild(row);
+    requestAnimationFrame(() => { setTimeout(() => { row.querySelector('i').style.width = v + '%'; }, 60 * i); });
+  });
+
+  $('rtext').innerHTML = t.text.map(s => '<p>' + s + '</p>').join('');
+  $('rwarn').textContent = '再这样下去：' + t.worsen;
+  $('rtip').textContent = t.tip;
+  $('s-result').classList.add('on');
+}
+
+/* ---------- 分享卡 ---------- */
+function drawCard() {
+  const t = RESULT.t, p = RESULT.p;
+  const Wc = 1080, Hc = 1440;
+  const c = document.createElement('canvas'); c.width = Wc; c.height = Hc;
+  const g = c.getContext('2d');
+  g.fillStyle = '#F3EFE5'; g.fillRect(0, 0, Wc, Hc);
+  g.strokeStyle = 'rgba(198,188,168,.5)'; g.lineWidth = 1;
+  for (let x = 0; x <= Wc; x += 52) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Hc); g.stroke(); }
+  for (let y = 0; y <= Hc; y += 52) { g.beginPath(); g.moveTo(0, y); g.lineTo(Wc, y); g.stroke(); }
+  // 外框
+  g.strokeStyle = '#C6BCA8'; g.lineWidth = 2; g.strokeRect(40, 40, Wc - 80, Hc - 80);
+  g.strokeStyle = '#26313A'; g.lineWidth = 4; g.beginPath(); g.moveTo(40, 250); g.lineTo(Wc - 40, 250); g.stroke();
+
+  // 抬头
+  g.fillStyle = '#4A544F'; g.font = '24px Menlo, monospace';
+  g.fillText('班 味 研 究 所 · 内 部 资 料', 72, 118);
+  g.textAlign = 'right';
+  g.fillText('FORM B-12', Wc - 72, 112);
+  g.fillText('NO. ' + String(TYPES.filter(x => !x.hidden).indexOf(t) + 1).padStart(2, '0'), Wc - 72, 148);
+  g.textAlign = 'left';
+
+  g.fillStyle = '#26313A'; g.font = 'bold 84px Songti SC, "Noto Serif SC", serif';
+  g.fillText('班味鉴定单', 70, 214);
+
+  // 结论
+  g.fillStyle = '#4A544F'; g.font = '26px Menlo, monospace';
+  g.fillText('鉴 定 结 论', 72, 320);
+  g.fillStyle = '#26313A'; g.font = 'bold 108px Songti SC, "Noto Serif SC", serif';
+  g.fillText(t.name, 66, 432);
+  g.fillStyle = '#4A544F'; g.font = '30px "PingFang SC", sans-serif';
+  g.fillText(t.title, 72, 486);
+
+  // 印章
+  const cx = 880, cy = 400, r = 118;
+  g.save(); g.translate(cx, cy); g.rotate(-0.26);
+  g.strokeStyle = 'rgba(169,59,44,.82)'; g.lineWidth = 6;
+  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r - 12, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = 'rgba(169,59,44,.9)'; g.textAlign = 'center';
+  g.font = '26px Songti SC, serif'; g.fillText('班 味 鉴 定', 0, -34);
+  g.font = 'bold 46px Songti SC, serif'; g.fillText('已受理', 0, 26);
+  g.font = '20px Menlo, monospace'; g.fillText('FORM B-12', 0, 70);
+  g.restore(); g.textAlign = 'left';
+
+  // 指标表
+  const x0 = 72, y0 = 560, wRow = Wc - 144, hRow = 92;
+  g.strokeStyle = '#C6BCA8'; g.lineWidth = 2; g.strokeRect(x0, y0, wRow, hRow * 5 + 56);
+  g.fillStyle = '#EAE4D6'; g.fillRect(x0, y0, wRow, 56);
+  g.fillStyle = '#4A544F'; g.font = '22px Menlo, monospace';
+  g.fillText('检 验 项 目', x0 + 22, y0 + 36);
+  g.textAlign = 'right'; g.fillText('测 值 · 参 考 区 间', x0 + wRow - 22, y0 + 36); g.textAlign = 'left';
+
+  DIMS.forEach(([k, label], i) => {
+    const yy = y0 + 56 + i * hRow;
+    g.strokeStyle = '#D8CFBD'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0 + wRow, yy); g.stroke();
+    g.fillStyle = '#26313A'; g.font = '30px "PingFang SC", sans-serif';
+    g.fillText(label, x0 + 24, yy + 58);
+    const bx = x0 + 160, bw = 470;
+    g.strokeStyle = '#C6BCA8'; g.lineWidth = 1; g.strokeRect(bx, yy + 32, bw, 20);
+    g.fillStyle = '#2B4A5C'; g.fillRect(bx, yy + 32, bw * Math.round(p[i]) / 100, 20);
+    g.fillStyle = '#26313A'; g.font = 'bold 32px Menlo, monospace';
+    g.fillText(String(Math.round(p[i])), bx + bw + 22, yy + 56);
+    g.fillStyle = '#4A544F'; g.font = '22px Menlo, monospace'; g.textAlign = 'right';
+    g.fillText(REF[k] || '-', x0 + wRow - 22, yy + 54); g.textAlign = 'left';
+  });
+
+  // 一句话
+  const ty = y0 + 56 + 5 * hRow + 66;
+  g.fillStyle = '#26313A'; g.font = '34px Songti SC, "Noto Serif SC", serif';
+  wrap(g, t.tag, 72, ty, Wc - 200, 54);
+
+  // 关键词
+  const chips = t.kw; let chx = 72;
+  const chy = ty + 108;
+  g.font = '24px "PingFang SC", sans-serif';
+  chips.forEach(ch => {
+    const tw = g.measureText(ch).width + 34;
+    g.strokeStyle = '#C6BCA8'; g.lineWidth = 1; g.strokeRect(chx, chy - 34, tw, 50);
+    g.fillStyle = '#EAE4D6'; g.fillRect(chx, chy - 34, tw, 50);
+    g.fillStyle = '#26313A'; g.fillText(ch, chx + 17, chy);
+    chx += tw + 14;
+  });
+
+  // 底部
+  g.fillStyle = '#4A544F'; g.font = '22px Menlo, monospace';
+  g.fillText('小 红 书 · 测 你 的 班 味 到 第 几 级', 72, Hc - 96);
+  g.fillStyle = '#26313A'; g.font = '20px "PingFang SC", sans-serif';
+  g.fillText('仅供娱乐，不构成医学 / 心理 / 职业建议', 72, Hc - 62);
+  g.textAlign = 'right'; g.font = '20px Menlo, monospace';
+  g.fillText('B-12', Wc - 72, Hc - 62); g.textAlign = 'left';
+
+  return c;
+}
+function wrap(g, text, x, y, maxW, lh) {
+  let line = '', yy = y;
+  for (const ch of text) {
+    if (g.measureText(line + ch).width > maxW) { g.fillText(line, x, yy); line = ch; yy += lh; }
+    else line += ch;
+  }
+  if (line) g.fillText(line, x, yy);
+}
+
+$('start').onclick = () => { $('s-cover').classList.remove('on'); $('s-q').classList.add('on'); idx = 0; ans = []; renderQ(); };
+$('share').onclick = () => {
+  const c = drawCard();
+  $('cardImg').src = c.toDataURL('image/jpeg', 0.92);
+  $('modal').classList.add('on');
+};
+$('closeModal').onclick = () => $('modal').classList.remove('on');
+$('saveCard').onclick = () => {
+  const a = document.createElement('a');
+  a.href = $('cardImg').src; a.download = '班味鉴定单.jpg'; a.click();
+};
+window.__quiz = { compute, RESULT: () => RESULT };
+</script>
+</body>
+</html>
